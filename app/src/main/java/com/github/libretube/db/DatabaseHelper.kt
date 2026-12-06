@@ -39,7 +39,8 @@ object DatabaseHelper {
 
         val progress = positionMillis / 1000
 
-        return durationSeconds - progress <= ABSOLUTE_WATCHED_THRESHOLD && progress >= RELATIVE_WATCHED_THRESHOLD * durationSeconds
+        return durationSeconds - progress <= ABSOLUTE_WATCHED_THRESHOLD &&
+            progress >= RELATIVE_WATCHED_THRESHOLD * durationSeconds
     }
 
     suspend fun filterUnwatched(streams: List<StreamItem>): List<StreamItem> {

@@ -55,18 +55,15 @@ class LocalUserDataRepository : UserDataRepository {
             val existingVideo = Database.localPlaylistsDao()
                 .getPlaylistVideo(playlistId, localPlaylistItem.videoId)
             if (existingVideo != null) {
-                // update existing video metadata
                 localPlaylistItem.id = existingVideo.id
                 Database.localPlaylistsDao().updatePlaylistVideo(localPlaylistItem)
                 continue
             }
 
-            // add the new video to the database
             Database.localPlaylistsDao().addPlaylistVideo(localPlaylistItem)
 
             val playlist = localPlaylist.playlist
             if (playlist.thumbnailUrl.isEmpty()) {
-                // set the new playlist thumbnail URL
                 localPlaylistItem.thumbnailUrl?.let {
                     playlist.thumbnailUrl = it
                     Database.localPlaylistsDao().updatePlaylist(playlist)
@@ -98,10 +95,7 @@ class LocalUserDataRepository : UserDataRepository {
     override suspend fun removeFromPlaylist(playlistId: String, videoId: String, index: Int): Boolean {
         val transaction = Database.localPlaylistsDao().getAll()
             .first { it.playlist.id.toString() == playlistId }
-        Database.localPlaylistsDao().removePlaylistVideo(
-            transaction.videos[index]
-        )
-        // set a new playlist thumbnail if the first video got removed
+        Database.localPlaylistsDao().removePlaylistVideo(transaction.videos[index])
         if (index == 0) {
             transaction.playlist.thumbnailUrl =
                 transaction.videos.getOrNull(1)?.thumbnailUrl.orEmpty()
@@ -145,7 +139,6 @@ class LocalUserDataRepository : UserDataRepository {
     }
 
     override suspend fun getSubscriptions(): List<Subscription> {
-        // load all channels that have not been fetched yet
         val unfinished = Database.localSubscriptionDao().getChannelsWithoutMetaInfo()
         runCatching {
             importSubscriptions(unfinished.map { it.channelId })
@@ -180,7 +173,6 @@ class LocalUserDataRepository : UserDataRepository {
         Database.subscriptionGroupsDao()
             .createGroup(SubscriptionGroup(name = name))
 
-        // name is the ID in our database modeling
         return name
     }
 
@@ -191,8 +183,6 @@ class LocalUserDataRepository : UserDataRepository {
         val updatedGroup = Database.subscriptionGroupsDao()
             .getByName(subscriptionGroupId)!!.copy(name = newName)
 
-        // delete the old version of the group first before updating it, as the name is the
-        // primary key
         Database.subscriptionGroupsDao().deleteGroup(subscriptionGroupId)
         Database.subscriptionGroupsDao().createGroup(updatedGroup)
     }
@@ -233,7 +223,6 @@ class LocalUserDataRepository : UserDataRepository {
         val watchHistoryItem = watchHistoryEntry.video.toWatchHistoryItem(watchHistoryEntry.metadata.videoId)
         Database.watchHistoryDao().insert(watchHistoryItem)
 
-        // create watch position
         updateWatchHistoryEntry(watchHistoryEntry.metadata)
     }
 
